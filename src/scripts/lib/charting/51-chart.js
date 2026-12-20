@@ -879,6 +879,11 @@
                 }
             }
 
+            if (request.timeframe < 1440) {
+                request.fallbackCount = request.count;
+                request.count = 0;
+            }
+
             if (date_from) {
                 date_from.setHours(0);
                 date_from.setMinutes(0);
@@ -1051,9 +1056,9 @@
             throw new Error("Interval mode '" + params.intervalMode + "' is invalid.");
         }
 
-        if (params.count < 0)
+        if (params.count <= 0)
         {
-            if (data.xSeries.length < -params.count)
+            if (data.xSeries.length === 0 || data.xSeries.length < -params.count)
             {
                 this._dataStart = null;
             }
