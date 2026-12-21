@@ -80,6 +80,14 @@ var iChartDataSource = {
                 callback({success: false})
             },
             success: function (data, textStatus, xhr) {
+                var bars = (data.xSeries && data.xSeries[_chart.dataSource.dataSettings.id]) || [];
+                if ($params.fallbackCount && bars.length < -$params.fallbackCount) {
+                    $params.count = $params.fallbackCount;
+                    delete $params.fallbackCount;
+                    _this.onRequestCallback(callback, $params);
+                    return;
+                }
+
                 _chart.wrapper.trigger("iguanaChartEvents", ["chartDataReceived", data]);
                 if (data.info && data.info[_chart.dataSource.dataSettings.id]) {
                     var stockInfo = data.info[_chart.dataSource.dataSettings.id];
