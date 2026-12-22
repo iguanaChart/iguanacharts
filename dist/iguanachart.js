@@ -19068,7 +19068,7 @@ var iChartDataSource = {
             iChart.toQueryString(queryParams);
     },
 
-    onRequestCallback: function (callback, params) {
+    onRequestCallback: function (callback, params, load) {
         if (!params.id) {
             return 0
         }
@@ -19076,8 +19076,17 @@ var iChartDataSource = {
         var $params = params;
         var _this = this;
         var _chart = this.chart;
+        var repeated = false;
+        if (!load) {
+            load = $.Deferred();
+            this.chart.ajaxDataRequest = load.promise({
+                abort: function () {
+                    load.request.abort();
+                }
+            });
+        }
         this.chart.wrapper.trigger("iguanaChartEvents", ["chartDataRequest", iChartDataSource.getUrl(params)]);
-        this.chart.ajaxDataRequest = $.ajax({
+        load.request = $.ajax({
             url: iChartDataSource.getUrl(params),
             dataType: "text json",
             error: function (xhr, textStatus, errorThrown) {
@@ -19092,7 +19101,8 @@ var iChartDataSource = {
                 if ($params.fallbackCount && bars.length < -$params.fallbackCount) {
                     $params.count = $params.fallbackCount;
                     delete $params.fallbackCount;
-                    _this.onRequestCallback(callback, $params);
+                    repeated = true;
+                    _this.onRequestCallback(callback, $params, load);
                     return;
                 }
 
@@ -19161,7 +19171,12 @@ var iChartDataSource = {
                     _chart.wrapper.trigger("iguanaChartEvents", ["noDataInRequestResponse"]);
                 }
             }
-        })
+        });
+        load.request.done(function () {
+            if (!repeated) {
+                load.resolve.apply(load, arguments);
+            }
+        }).fail(load.reject);
     },
     preInitCallback: function(initReadyCallback, params) {
         var _this = this;
